@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Wagpos QR Inklok</title>
+  
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 15px; background-color: #000000; color: #ffffff; overscroll-behavior-y: contain; }
+    
+    .logo-container { text-align: center; margin-bottom: 20px; }
+    .logo-img { max-width: 150px; margin-bottom: 10px; border: 3px solid #ffffff; border-radius: 12px; box-shadow: 0 4px 8px rgba(255,255,255,0.2); background-color: white; }
+    h2 { text-align: center; font-size: 24px; margin-bottom: 20px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px; }
+    
+    .btn { width: 100%; padding: 18px; margin: 10px 0; font-size: 17px; font-weight: 900; border: 3px solid #ffffff; border-radius: 12px; color: #000000; background-color: #2e8b57; cursor: pointer; box-shadow: 0px 6px 0px #1e5a38, 0px 8px 15px rgba(0,0,0,0.5); transition: all 0.1s ease-in-out; touch-action: manipulation; text-transform: uppercase; }
+    .btn:active { transform: translateY(6px); box-shadow: 0px 0px 0px #1e5a38, 0px 2px 5px rgba(0,0,0,0.5); }
+    .btn-secondary { background-color: #f44336; box-shadow: 0px 6px 0px #c62828, 0px 8px 15px rgba(0,0,0,0.5); }
+    .btn-secondary:active { box-shadow: 0px 0px 0px #c62828, 0px 2px 5px rgba(0,0,0,0.5); }
+
+    .status-badge { font-size: 14px; margin: 5px 0 15px 0; padding: 10px; border-radius: 8px; background: #1a1a1a; color: #ffffff; border: 1px solid #333; text-align: center; word-break: break-word; }
+    
+    #reader { width: 100%; margin-top: 10px; display: none; border: 3px solid #ffffff; border-radius: 12px; overflow: hidden; background: #000; }
+    
+    .modal, .popup-modal { display: none; background: #1a1a1a; padding: 20px; border: 2px solid #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(255,255,255,0.1); margin-bottom: 15px; }
+    
+    .input-wrapper { position: relative; width: 100%; }
+    input[type="text"], select { width: 100%; padding: 15px; margin: 8px 0; font-size: 16px; border: 2px solid #2e8b57; border-radius: 8px; box-sizing: border-box; background-color: #ffffff; color: #000000; font-weight: bold; }
+
+    /* Auto-Suggest Dropdown Styling */
+    .suggestions-list { position: absolute; top: 100%; left: 0; right: 0; background: #ffffff; border: 2px solid #2e8b57; border-radius: 8px; z-index: 1000; max-height: 200px; overflow-y: auto; display: none; box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+    .suggestion-item { padding: 15px; color: #000; font-weight: bold; font-size: 16px; border-bottom: 1px solid #ddd; cursor: pointer; }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover, .suggestion-item:active { background-color: #2e8b57; color: white; }
+
+    /* Voltelskerm Kamera Styl */
+    #fullscreen-camera { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #000; z-index: 9999; display: none; flex-direction: column; justify-content: center; align-items: center; }
+    #webcam, #canvas { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+    
+    /* Ovaal Borsbeeld Gids */
+    .selfie-overlay { position: absolute; top: 15%; left: 15%; width: 70%; height: 70%; border-radius: 50%; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.7); border: 3px dashed #ffffff; pointer-events: none; z-index: 10001; }
+    .overlay-text { position: absolute; top: 40px; width: 100%; text-align: center; color: white; font-weight: bold; font-size: 18px; z-index: 10002; text-shadow: 2px 2px 5px black; }
+
+    /* Voltelskerm Knoppies - presies 1cm van onder */
+    .camera-controls { position: absolute; bottom: 1cm; padding-bottom: env(safe-area-inset-bottom); width: 100%; display: flex; justify-content: center; align-items: center; z-index: 10003; }
+    
+    /* ~0.7cm Wit Knoppie (gemiddeld 30px op fone) */
+    .btn-capture { width: 35px; height: 35px; border-radius: 50%; background-color: #ffffff; border: 4px solid #cccccc; outline: 3px solid #ffffff; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    .btn-capture:active { transform: scale(0.9); background-color: #dddddd; }
+
+    /* Bevestig (Groen) en Herneem (Rooi) Knoppies */
+    .review-controls { position: absolute; bottom: 1cm; padding-bottom: env(safe-area-inset-bottom); width: 100%; display: none; justify-content: space-between; padding-left: 40px; padding-right: 40px; box-sizing: border-box; z-index: 10003; }
+    .btn-round { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #ffffff; display: flex; justify-content: center; align-items: center; font-size: 28px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); color: white; }
+    .btn-retake { background-color: #f44336; }
+    .btn-confirm { background-color: #28a745; }
+
+    /* Typo Popup */
+    .popup-modal { position: fixed; top: 20%; left: 10%; width: 80%; z-index: 999; box-sizing: border-box; text-align: center; background: #000; border: 3px solid #2e8b57;}
+    .popup-backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 998; display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Wagpos Logo -->
+  <div class="logo-container">
+    <img src="images.jpeg" alt="Die Hoërskool Wagpos Logo" class="logo-img">
+    <h2>Die Hoërskool Wagpos</h2>
+  </div>
+
+  <!-- 1. QR -->
+  <button class="btn" onclick="startQRScanner()">1. Skandeer QR-Kode</button>
+  <div id="reader"></div>
+  <div id="qr-status" class="status-badge">QR-ID: <i>Nie geskandeer nie</i></div>
+
+  <!-- 2. Selfie Knoppie -->
+  <button class="btn" onclick="startSelfieCamera()">2. Neem Selfie (Borsbeeld)</button>
+  <div id="selfie-status" class="status-badge">Selfie: <i>Nie geneem nie</i></div>
+
+  <!-- VOLTELSKERM KAMERA OORLEG -->
+  <div id="fullscreen-camera">
+    <div class="overlay-text" id="camera-instruction">Plaas jou kop en skouers in die sirkel</div>
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+    <div class="selfie-overlay" id="overlay-guide"></div>
+    
+    <div class="camera-controls" id="camera-controls">
+      <div class="btn-capture" onclick="captureSelfie()"></div>
+    </div>
+
+    <div class="review-controls" id="review-controls">
+      <div class="btn-round btn-retake" onclick="retakeSelfie()">⟳</div>
+      <div class="btn-round btn-confirm" onclick="confirmSelfie()">✓</div>
+    </div>
+  </div>
+
+  <!-- 3. Besonderhede -->
+  <button class="btn" onclick="toggleDetailsPrompt()">3. Leerder Besonderhede</button>
+  <div id="details-modal" class="modal">
+    
+    <div class="input-wrapper">
+      <input type="text" id="input-name" placeholder="Naam (Voornaam)" autocomplete="off">
+      <div id="name-suggestions" class="suggestions-list"></div>
+    </div>
+    
+    <div class="input-wrapper">
+      <input type="text" id="input-surname" placeholder="Van" autocomplete="off">
+      <div id="surname-suggestions" class="suggestions-list"></div>
+    </div>
+    
+    <select id="input-class">
+      <option value="" disabled selected>Kies Registerklas</option>
+      <!-- Graad 8 -->
+      <option value="8A">8A</option><option value="8B">8B</option><option value="8C">8C</option><option value="8D">8D</option><option value="8E">8E</option><option value="8F">8F</option><option value="8G">8G</option><option value="8H">8H</option>
+      <!-- Graad 9 -->
+      <option value="9A">9A</option><option value="9B">9B</option><option value="9C">9C</option><option value="9D">9D</option><option value="9E">9E</option><option value="9F">9F</option><option value="9G">9G</option><option value="9H">9H</option>
+      <!-- Graad 10 -->
+      <option value="10A">10A</option><option value="10B">10B</option><option value="10C">10C</option><option value="10D">10D</option><option value="10E">10E</option><option value="10F">10F</option><option value="10G">10G</option>
+      <!-- Graad 11 -->
+      <option value="11A">11A</option><option value="11B">11B</option><option value="11C">11C</option><option value="11D">11D</option><option value="11E">11E</option><option value="11F">11F</option><option value="11G">11G</option>
+      <!-- Graad 12 -->
+      <option value="12A">12A</option><option value="12B">12B</option><option value="12C">12C</option><option value="12D">12D</option><option value="12E">12E</option><option value="12F">12F</option>
+    </select>
+    
+    <button class="btn" style="margin-top: 15px;" onclick="saveDetails()">Stoor Besonderhede</button>
+  </div>
+  <div id="details-status" class="status-badge">Leerder: <i>Nog nie ingesleutel nie</i></div>
+
+  <!-- 4. Laai Op -->
+  <button class="btn" style="margin-top: 25px;" onclick="processUpload()">4. Laai Inskrywing Op</button>
+  <div id="upload-status" style="text-align:center; font-weight:bold; margin-top:15px; padding-bottom: 30px; font-size: 18px;"></div>
+
+  <!-- Typo Popup -->
+  <div class="popup-backdrop" id="popup-backdrop"></div>
+  <div class="popup-modal" id="typo-modal">
+      <h3 style="color:#2e8b57;">Is dit jy?</h3>
+      <p>Jou naam stem nie heeltemal ooreen met die registerlys nie. Bedoel jy dalk:</p>
+      <h2 id="typo-suggestion-text" style="color:white;"></h2>
+      <button class="btn" onclick="acceptSuggestion()">Ja, Dit Is Ek</button>
+      <button class="btn btn-secondary" onclick="rejectSuggestion()">Nee, Gaan Terug om reg te maak</button>
+  </div>
+
+  <script>
+    // PLAK JOU GOOGLE APPS SCRIPT WEB APP SKAKEL HIER:
+    const GOOGLE_SCRIPT_URL = "YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL";
+
+    let qrData = null;
+    let selfieBase64 = null;
+    let userName = "";
+    let userSurname = "";
+    let userClass = "";
+    let html5QrCodeInstance = null;
+    let confirmedToelatingsNr = null;
+    
+    let skoolData = []; 
+
+    window.onload = function() {
+      fetch(GOOGLE_SCRIPT_URL)
+        .then(res => res.json())
+        .then(data => { if(Array.isArray(data)) skoolData = data; })
+        .catch(err => console.log("Agtergrond laaiing het misluk."));
+    };
+
+    const nameInput = document.getElementById('input-name');
+    const surnameInput = document.getElementById('input-surname');
+    const classInput = document.getElementById('input-class');
+    const nameSugs = document.getElementById('name-suggestions');
+    const surnameSugs = document.getElementById('surname-suggestions');
+
+    // 3.1 Naam & Van Soekfunksies
+    nameInput.addEventListener('input', function() {
+      const val = this.value.toLowerCase();
+      nameSugs.innerHTML = '';
+      if (!val) { nameSugs.style.display = 'none'; return; }
+      const matches = [...new Set(skoolData.filter(L => L.name.toLowerCase().includes(val)).map(L => L.name))];
+      if (matches.length > 0) {
+        matches.slice(0, 5).forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'suggestion-item';
+          div.innerText = m;
+          div.addEventListener('touchstart', function(e) { e.preventDefault(); kiesNaam(m); });
+          div.addEventListener('mousedown', function(e) { e.preventDefault(); kiesNaam(m); });
+          nameSugs.appendChild(div);
+        });
+        nameSugs.style.display = 'block';
+      } else { nameSugs.style.display = 'none'; }
+    });
+
+    function kiesNaam(naam) {
+      nameInput.value = naam;
+      nameSugs.style.display = 'none';
+      surnameInput.focus();
+      werkKlasseOp(); 
+    }
+
+    surnameInput.addEventListener('input', function() {
+      const val = this.value.toLowerCase();
+      const huidigeNaam = nameInput.value.toLowerCase();
+      surnameSugs.innerHTML = '';
+      if (!val) { surnameSugs.style.display = 'none'; return; }
+      
+      let matches = skoolData.filter(L => L.surname.toLowerCase().includes(val));
+      if (huidigeNaam) { matches = matches.filter(L => L.name.toLowerCase() === huidigeNaam); }
+      const uniqueSurnames = [...new Set(matches.map(L => L.surname))];
+      
+      if (uniqueSurnames.length > 0) {
+        uniqueSurnames.slice(0, 5).forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'suggestion-item';
+          div.innerText = m;
+          div.addEventListener('touchstart', function(e) { e.preventDefault(); kiesVan(m); });
+          div.addEventListener('mousedown', function(e) { e.preventDefault(); kiesVan(m); });
+          surnameSugs.appendChild(div);
+        });
+        surnameSugs.style.display = 'block';
+      } else { surnameSugs.style.display = 'none'; }
+    });
+
+    function kiesVan(van) {
+      surnameInput.value = van;
+      surnameSugs.style.display = 'none';
+      surnameInput.blur(); 
+      werkKlasseOp(); 
+    }
+
+    document.addEventListener('click', function(e) {
+      if (e.target !== nameInput) nameSugs.style.display = 'none';
+      if (e.target !== surnameInput) surnameSugs.style.display = 'none';
+    });
+
+    function werkKlasseOp() {
+      const gNaam = nameInput.value.toLowerCase();
+      const gVan = surnameInput.value.toLowerCase();
+      if (!gNaam || !gVan) return;
+      const moontlikeKlasse = skoolData.filter(L => L.name.toLowerCase() === gNaam && L.surname.toLowerCase() === gVan);
+      if (moontlikeKlasse.length > 0) {
+        classInput.value = moontlikeKlasse[0].grade + moontlikeKlasse[0].regClass; 
+      }
+    }
+    
+    nameInput.addEventListener('change', werkKlasseOp);
+    surnameInput.addEventListener('change', werkKlasseOp);
+
+
+    // --- KAMERA & QR FUNKSIES ---
+    function startQRScanner() {
+      const readerDiv = document.getElementById('reader');
+      readerDiv.style.display = 'block';
+      if (!html5QrCodeInstance) html5QrCodeInstance = new Html5Qrcode("reader");
+
+      html5QrCodeInstance.start(
+        { facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 250 } },
+        (decodedText) => {
+          qrData = decodedText;
+          document.getElementById('qr-status').innerHTML = `<b>QR-ID:</b> ${qrData}`;
+          html5QrCodeInstance.stop().then(() => { readerDiv.style.display = 'none'; });
+        }, () => { }
+      ).catch(err => {
+        alert("Maak asseblief seker kamera-toestemming is verleen vir die QR kode.");
+        readerDiv.style.display = 'none';
+      });
+    }
+
+    async function startSelfieCamera() {
+      if (html5QrCodeInstance && html5QrCodeInstance.isScanning) {
+        await html5QrCodeInstance.stop();
+        document.getElementById('reader').style.display = 'none';
+      }
+      
+      document.getElementById('fullscreen-camera').style.display = 'flex';
+      document.getElementById('webcam').style.display = 'block';
+      document.getElementById('canvas').style.display = 'none';
+      document.getElementById('overlay-guide').style.display = 'block';
+      document.getElementById('camera-instruction').style.display = 'block';
+      document.getElementById('camera-controls').style.display = 'flex';
+      document.getElementById('review-controls').style.display = 'none';
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+        document.getElementById('webcam').srcObject = stream;
+      } catch (err) { 
+        alert("Kamera-fout. Maak seker toestemming is gegee."); 
+        document.getElementById('fullscreen-camera').style.display = 'none';
+      }
+    }
+
+    function captureSelfie() {
+      const video = document.getElementById('webcam');
+      const canvas = document.getElementById('canvas');
+      
+      canvas.width = video.videoWidth || 480;
+      canvas.height = video.videoHeight || 640;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      let stream = video.srcObject;
+      if (stream) stream.getTracks().forEach(track => track.stop());
+
+      video.style.display = 'none';
+      document.getElementById('overlay-guide').style.display = 'none';
+      document.getElementById('camera-instruction').style.display = 'none';
+      canvas.style.display = 'block';
+      
+      document.getElementById('camera-controls').style.display = 'none';
+      document.getElementById('review-controls').style.display = 'flex';
+    }
+
+    function retakeSelfie() { startSelfieCamera(); }
+
+    function confirmSelfie() {
+      selfieBase64 = document.getElementById('canvas').toDataURL('image/jpeg', 0.7);
+      document.getElementById('fullscreen-camera').style.display = 'none';
+      document.getElementById('selfie-status').innerHTML = "Selfie: <b style='color:#2e8b57;'>Gevang ✓</b>";
+    }
+
+    // --- BESONDERHEDE STOOR ---
+    function toggleDetailsPrompt() {
+      const modal = document.getElementById('details-modal');
+      modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function saveDetails() {
+      userName = nameInput.value.trim();
+      userSurname = surnameInput.value.trim();
+      userClass = classInput.value;
+      confirmedToelatingsNr = null; 
+      
+      if (!userName || !userSurname || !userClass) return alert("Voltooi asseblief jou Naam, Van, en Registerklas.");
+      
+      document.getElementById('details-status').innerHTML = `<b>Leerder:</b> ${userName} ${userSurname} (${userClass})`;
+      document.getElementById('details-modal').style.display = 'none';
+    }
+
+    // --- OPLAAI NA GOOGLE ---
+    function processUpload() {
+      const statusEl = document.getElementById('upload-status');
+      if (!qrData) return alert("Stap 1: Skandeer asseblief 'n QR-kode.");
+      if (!selfieBase64) return alert("Stap 2: Neem asseblief 'n selfie.");
+      if (!userName || !userSurname || !userClass) return alert("Stap 3: Sleutel asseblief jou besonderhede in.");
+
+      statusEl.style.color = "#ffffff";
+      statusEl.innerText = "Kry GPS-ligging...";
+
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            const lat = position.coords.latitude; const lon = position.coords.longitude;
+            try {
+              const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+              const data = await res.json();
+              executeUpload(data && data.display_name ? data.display_name : `${lat}, ${lon}`);
+            } catch (err) { executeUpload(`${lat}, ${lon} (Geen internet adres)`); }
+          },
+          () => executeUpload("GPS Geweier"), { enableHighAccuracy: true, timeout: 10000 }
+        );
+      } else { executeUpload("GPS Onbekend"); }
+    }
+
+    let lastKnownLocation = "";
+
+    function executeUpload(locationStr) {
+      if(locationStr) lastKnownLocation = locationStr;
+      
+      const statusEl = document.getElementById('upload-status');
+      statusEl.innerText = "Verifieer inligting met databasis...";
+      
+      const payload = {
+        qrId: qrData,
+        surname: userSurname,
+        name: userName,
+        registerClass: userClass,
+        timestamp: new Date().toISOString(),
+        location: lastKnownLocation, 
+        image: selfieBase64,
+        confirmedToelatingsNr: confirmedToelatingsNr
+      };
+
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload)
+      }).then(res => res.json()).then(data => {
+        if (data.result === "success") {
+          statusEl.style.color = "#28a745"; 
+          statusEl.innerText = "Completed successful"; // Soos versoek in jou instruksies
+          
+          // Wag 'n sekonde sodat die leerder die boodskap kan sien en maak dan skoon
+          setTimeout(() => {
+              resetAppToDefault();
+          }, 3000); // Maak skoon na 3 sekondes
+
+        } else if (data.result === "suggestion") {
+          document.getElementById('typo-suggestion-text').innerText = `${data.suggestion.name} ${data.suggestion.surname} (${data.suggestion.gradeClass})`;
+          document.getElementById('popup-backdrop').style.display = 'block';
+          document.getElementById('typo-modal').style.display = 'block';
+          window.tempSuggestedNr = data.suggestion.toelatingsNr;
+          statusEl.innerText = "Wag vir verifikasie...";
+        } else {
+          statusEl.style.color = "#ff4444"; 
+          statusEl.innerText = "Fout: " + data.message;
+        }
+      }).catch(err => {
+        statusEl.style.color = "#ff4444";
+        statusEl.innerText = "Netwerk Fout: " + err.message;
+      });
+    }
+
+    // --- NUWE SKOONMAAK FUNKSIE ---
+    function resetAppToDefault() {
+      // Stel al die veranderlikes terug na niks
+      qrData = null;
+      selfieBase64 = null;
+      userName = "";
+      userSurname = "";
+      userClass = "";
+      confirmedToelatingsNr = null;
+      lastKnownLocation = "";
+      
+      // Maak alle status balkies skoon
+      document.getElementById('qr-status').innerHTML = "QR-ID: <i>Nie geskandeer nie</i>";
+      document.getElementById('selfie-status').innerHTML = "Selfie: <i>Nie geneem nie</i>";
+      document.getElementById('details-status').innerHTML = "Leerder: <i>Nog nie ingesleutel nie</i>";
+      document.getElementById('upload-status').innerText = "";
+      
+      // Maak die invoervelde skoon
+      document.getElementById('input-name').value = "";
+      document.getElementById('input-surname').value = "";
+      document.getElementById('input-class').selectedIndex = 0; // Stel terug na "Kies Registerklas"
+      
+      // As die modal oop is, maak dit toe
+      document.getElementById('details-modal').style.display = 'none';
+      
+      // Maak die canvas skoon sodat die ou foto nie in agtergrond bly nie
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function acceptSuggestion() {
+      document.getElementById('popup-backdrop').style.display = 'none';
+      document.getElementById('typo-modal').style.display = 'none';
+      confirmedToelatingsNr = window.tempSuggestedNr;
+      executeUpload(); 
+    }
+
+    function rejectSuggestion() {
+      document.getElementById('popup-backdrop').style.display = 'none';
+      document.getElementById('typo-modal').style.display = 'none';
+      document.getElementById('upload-status').innerText = "Kanselleer. Gaan maak asseblief jou inligting reg by Stap 3.";
+      document.getElementById('upload-status').style.color = "#ff4444";
+    }
+  </script>
+</body>
+</html>
