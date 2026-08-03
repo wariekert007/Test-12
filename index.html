@@ -42,14 +42,14 @@
     .selfie-overlay { position: absolute; top: 15%; left: 15%; width: 70%; height: 70%; border-radius: 50%; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.7); border: 3px dashed #ffffff; pointer-events: none; z-index: 10001; }
     .overlay-text { position: absolute; top: 40px; width: 100%; text-align: center; color: white; font-weight: bold; font-size: 18px; z-index: 10002; text-shadow: 2px 2px 5px black; }
 
-    /* Voltelskerm Knoppies - presies 1cm van onder */
-    .camera-controls { position: absolute; bottom: 1cm; padding-bottom: env(safe-area-inset-bottom); width: 100%; display: flex; justify-content: center; align-items: center; z-index: 10003; }
+    /* Voltelskerm Knoppies - nou 2cm van onder (1cm hoër as voorheen) */
+    .camera-controls { position: absolute; bottom: 2cm; padding-bottom: env(safe-area-inset-bottom); width: 100%; display: flex; justify-content: center; align-items: center; z-index: 10003; }
     
-    /* ~0.7cm Wit Knoppie (gemiddeld 30px op fone) */
-    .btn-capture { width: 35px; height: 35px; border-radius: 50%; background-color: #ffffff; border: 4px solid #cccccc; outline: 3px solid #ffffff; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    /* Dubbel grootte Wit Knoppie (ongeveer 1.4cm) */
+    .btn-capture { width: 70px; height: 70px; border-radius: 50%; background-color: #ffffff; border: 4px solid #cccccc; outline: 3px solid #ffffff; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
     .btn-capture:active { transform: scale(0.9); background-color: #dddddd; }
 
-    /* Bevestig (Groen) en Herneem (Rooi) Knoppies */
+    /* Bevestig (Groen) en Herneem (Rooi) Knoppies bly op 1cm van onder */
     .review-controls { position: absolute; bottom: 1cm; padding-bottom: env(safe-area-inset-bottom); width: 100%; display: none; justify-content: space-between; padding-left: 40px; padding-right: 40px; box-sizing: border-box; z-index: 10003; }
     .btn-round { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #ffffff; display: flex; justify-content: center; align-items: center; font-size: 28px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.5); color: white; }
     .btn-retake { background-color: #f44336; }
@@ -167,7 +167,6 @@
     const nameSugs = document.getElementById('name-suggestions');
     const surnameSugs = document.getElementById('surname-suggestions');
 
-    // 3.1 Naam & Van Soekfunksies
     nameInput.addEventListener('input', function() {
       const val = this.value.toLowerCase();
       nameSugs.innerHTML = '';
@@ -241,8 +240,6 @@
     nameInput.addEventListener('change', werkKlasseOp);
     surnameInput.addEventListener('change', werkKlasseOp);
 
-
-    // --- KAMERA & QR FUNKSIES ---
     function startQRScanner() {
       const readerDiv = document.getElementById('reader');
       readerDiv.style.display = 'block';
@@ -312,7 +309,6 @@
       document.getElementById('selfie-status').innerHTML = "Selfie: <b style='color:#2e8b57;'>Gevang ✓</b>";
     }
 
-    // --- BESONDERHEDE STOOR ---
     function toggleDetailsPrompt() {
       const modal = document.getElementById('details-modal');
       modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
@@ -330,7 +326,6 @@
       document.getElementById('details-modal').style.display = 'none';
     }
 
-    // --- OPLAAI NA GOOGLE ---
     function processUpload() {
       const statusEl = document.getElementById('upload-status');
       if (!qrData) return alert("Stap 1: Skandeer asseblief 'n QR-kode.");
@@ -379,12 +374,11 @@
       }).then(res => res.json()).then(data => {
         if (data.result === "success") {
           statusEl.style.color = "#28a745"; 
-          statusEl.innerText = "Completed successful"; // Soos versoek in jou instruksies
+          statusEl.innerText = "Completed successful"; 
           
-          // Wag 'n sekonde sodat die leerder die boodskap kan sien en maak dan skoon
           setTimeout(() => {
               resetAppToDefault();
-          }, 3000); // Maak skoon na 3 sekondes
+          }, 3000); 
 
         } else if (data.result === "suggestion") {
           document.getElementById('typo-suggestion-text').innerText = `${data.suggestion.name} ${data.suggestion.surname} (${data.suggestion.gradeClass})`;
@@ -402,9 +396,7 @@
       });
     }
 
-    // --- NUWE SKOONMAAK FUNKSIE ---
     function resetAppToDefault() {
-      // Stel al die veranderlikes terug na niks
       qrData = null;
       selfieBase64 = null;
       userName = "";
@@ -413,21 +405,17 @@
       confirmedToelatingsNr = null;
       lastKnownLocation = "";
       
-      // Maak alle status balkies skoon
       document.getElementById('qr-status').innerHTML = "QR-ID: <i>Nie geskandeer nie</i>";
       document.getElementById('selfie-status').innerHTML = "Selfie: <i>Nie geneem nie</i>";
       document.getElementById('details-status').innerHTML = "Leerder: <i>Nog nie ingesleutel nie</i>";
       document.getElementById('upload-status').innerText = "";
       
-      // Maak die invoervelde skoon
       document.getElementById('input-name').value = "";
       document.getElementById('input-surname').value = "";
-      document.getElementById('input-class').selectedIndex = 0; // Stel terug na "Kies Registerklas"
+      document.getElementById('input-class').selectedIndex = 0; 
       
-      // As die modal oop is, maak dit toe
       document.getElementById('details-modal').style.display = 'none';
       
-      // Maak die canvas skoon sodat die ou foto nie in agtergrond bly nie
       const canvas = document.getElementById('canvas');
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
